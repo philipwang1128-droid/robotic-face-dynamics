@@ -1,0 +1,5 @@
+# Compatible environment for the experiments. Reference versions in docs/reproduction.md.
+numpy>=1.26,<3
+scipy>=1.11,<2
+matplotlib>=3.8,<4
+Pillow>=10,<14

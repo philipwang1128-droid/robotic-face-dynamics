@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+data/action.csv -text
+data/SHA256SUMS text eol=lf
+results/explorer.js linguist-generated=true
+results/*.csv linguist-generated=true
+data/128img/*.png linguist-vendored=true
