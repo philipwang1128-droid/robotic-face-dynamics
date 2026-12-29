@@ -1,0 +1,7 @@
+width,lambda,validation_rmse,converged,selected
+4,0.0001,0.00993700970495,True,False
+4,0.003,0.00994029991281,True,False
+4,0.03,0.00993305772775,True,False
+8,0.0001,0.00992823034013,True,True
+8,0.003,0.00994002775098,True,False
+8,0.03,0.00993305254086,True,False
