@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use the analysis, cite this software and the Hu et al. data source in data/README.md."
+type: software
+title: "Robotic Face Dynamics: Separating Lag from Nonlinear Memory"
+version: "1.0.0"
+authors:
+  - family-names: Wang
+    given-names: Aikun
+keywords:
+  - robotic facial motion
+  - system identification
+  - residual learning
+  - soft robotics
+references:
+  - type: data
+    authors:
+      - name: "Hu et al."
+    title: "Learning realistic lip motions for humanoid face robots"
+    year: 2026
+    doi: "10.5061/dryad.j6q573nrc"
