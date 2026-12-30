@@ -1,28 +1,32 @@
 # 机器人面部动力学
 
-**前一个动作只是还没有结束，还是改变了机器人对下一个动作的响应？**
+[![打开中文交互实验](docs/assets/lab-zh.svg)](https://philipwang1128-droid.github.io/robotic-face-dynamics/) [![Open the English interactive lab](docs/assets/lab-en.svg)](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en)
 
-Aikun Wang，Emory University　·　[English](README.md)　·　[推导与方法](docs/methods.md)　·　[拟议实验](docs/protocol.md)
+[中文网站 · 展开全部实验](https://philipwang1128-droid.github.io/robotic-face-dynamics/?view=full)　·　[English lab · all controls](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en&view=full)
 
-[**打开五章交互实验**](https://philipwang1128-droid.github.io/robotic-face-dynamics/) · [English](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en)
+Aikun Wang · Emory University　|　[English README](README.md) · [推导与方法](docs/methods.md) · [真机实验方案](docs/protocol.md)
 
-我在软物质实验中会先减去局部平均流动，再看液滴如何偏离周围的运动。这里采用相似的思路，先扣除前一个动作留下的响应，再看后一个动作是否发生变化。
+**指令没变，机器人的下巴还会动吗？** 在录像的[第 219 和 220 帧](https://philipwang1128-droid.github.io/robotic-face-dynamics/#ch1)，五路指令的数值完全相同，测得的下巴边缘位置却相差 **0.343 像素**。这个差异可能来自尚未结束的运动，也可能来自测量噪声。
+
+在这段录像的 200 个测试帧上，把模型的输入从当前帧指令换成上一帧指令，平均绝对误差从 **0.749 降到 0.562 像素**。历史指令有助于预测，但录像缺少独立的指令时间戳，单凭这个结果还无法确定机器人延迟了多少毫秒。
 
 ![公开录像中第 210、220、230 帧的下巴轮廓及位移曲线](figures/recording.png)
 
-图片来自 [Hu 等人在 Dryad 发布的数据](https://doi.org/10.5061/dryad.j6q573nrc)。绿色短线标记下巴轮廓的取样位置。它可以反映画面中的位移，但无法直接给出嘴唇张开程度。
+*图片来自 [Hu 等人在 Dryad 发布的数据](https://doi.org/10.5061/dryad.j6q573nrc)。绿色短线标记下巴边缘的取样位置。这项测量记录的是图像中轮廓的位置，不能直接反映嘴唇张开的程度。*
 
-## 亲手试五个问题
+## 在网站里试试这五个问题
 
-也可以解压项目，在浏览器里打开根目录的 `index.html`。第一章用公开录像，后四章用已知答案的模拟系统。首次阅读可以先看每章的图。点击导航栏的「展开深入实验」或[直接打开完整版](https://philipwang1128-droid.github.io/robotic-face-dynamics/?view=full)，就能检查下面的对照实验。
+第一章用**公开录像**观察现象，后四章用**已知答案的模拟系统**检验解释。第一次看，建议点上方按钮进入网站，沿着同一个页面往下读，这样可以保留前面调过的参数。
 
-1. **观察运动。** 比较第 219 和 220 帧，五路指令值都相同，下巴边缘的测量值相差约 0.343 像素。把第七通道的权重改变量设为 2，两帧的预测分别偏移 0 和 0.1564 像素。
-2. **分离延迟。** 在 2 Hz 下，试试「只留固定延迟」和「回到设定值」。两种设置都像是晚了 60 毫秒，幅度却不同。再载入十频联合拟合。
-3. **恢复记忆核。** 看第二章的参数如何决定各帧权重。再用同一组已知权重比较普通拟合、岭回归、截断 SVD 和更丰富的输入。可以把估出的权重带到第五章。
-4. **检验交互。** 点「设为线性」，把比较时刻设在 B 开始后 60 ms。A 仍有残余位移，扣掉它后两个 B 的响应相同。恢复非线性，再改变两个动作之间的间隔。
-5. **学习残差。** 对比只用物理模型、加入多项式修正和加入神经网络修正的误差。额外对照只用同一批 1,108 帧来比较已知核与估计核。
+1. [**只看指令，能预测到什么程度？**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?view=full#ch1) 对照第 219 和 220 帧，把第七通道的权重改变量设为 2。一帧的预测保持不变，另一帧偏移了 0.1564 像素。
+2. [**动作为什么看起来慢了半拍？**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?view=full#ch2) 在 2 Hz 下，两种设置看起来都晚了 60 毫秒。比较它们的振幅，再看十个频率的联合拟合能区分什么。
+3. [**过去每一帧各占多少权重？**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?view=full#ch3) 看第二章的参数怎样改变各帧权重。再用一组独立的模拟数据比较普通最小二乘、岭回归和截断 SVD，试试改变输入信号。
+4. [**前一个动作会改变下一个动作吗？**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?view=full#ch4) 点「设为线性」。第一个动作仍在继续，但扣掉它单独造成的位移后，第二个动作的响应与从静止开始时相同。
+5. [**神经网络还能学到什么？**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?view=full#ch5) 在新轨迹上比较物理模型、加入多项式修正和加入神经网络修正后的误差。还可以带入第三章估出的权重，在相同的 1,108 帧上做额外对照。
 
-页尾收录六张研究图。[查看各章如何使用数据](docs/explorer.md)。
+[查看六张研究图](https://philipwang1128-droid.github.io/robotic-face-dynamics/#figures) · [各章之间如何共享数据](docs/explorer.md)
+
+**想离线阅读？** 下载并解压整个项目，用浏览器打开根目录下的 `index.html`。在 GitHub 文件列表里点击这个文件会看到源代码。
 
 ## 公开录像分析
 
@@ -34,9 +38,11 @@ Aikun Wang，Emory University　·　[English](README.md)　·　[推导与方�
 | 上一帧 | 0.666 | 0.629 | 0.652 | 0.475 | **0.387** | 0.562 |
 | 当前和前两帧 | **0.575** | **0.577** | **0.639** | **0.410** | 0.524 | **0.545** |
 
-只用上一帧，总体误差降低 **25.0%**。三帧模型又降低约 2.9%，但最后一段的误差高出 0.137 像素。将岭回归惩罚系数从 1 降到 0.1 后，两种历史模型的平均误差保留三位小数均为 0.557。
+岭回归惩罚系数取 1 时，上一帧指令在五段测试中的预测误差都低于当前帧指令，总体误差降低 **25.0%**。三帧模型又降低约 2.9%，但最后一段的误差高出 0.137 像素。将岭回归惩罚系数从 1 降到 0.1 后，两种历史模型的平均误差保留三位小数均为 0.557。
 
-对第七通道的三个原始尺度系数加上 $(2,-4,2)$，200 帧中有 166 帧的预测不变。其余 34 帧仍能区分这两组参数。缺少独立的指令时间戳，也无法把一帧偏移直接解释成机器人的物理延迟。
+![五段测试的预测误差，以及改变权重对预测的影响](figures/blocks.png)
+
+**预测准，能不能说明权重也准？** 如果连续三帧的指令等幅递增或递减，前后两帧之和就等于中间一帧的两倍。对第七通道的三个原始尺度系数加上 $(2,-4,2)$，200 帧中有 166 帧的预测不变。其余 34 帧仍能区分这两组参数。缺少独立的指令时间戳，也无法把一帧偏移直接解释成机器人的物理延迟。
 
 [逐帧预测](results/predictions.csv) · [正则化敏感性](results/pilot_mae.csv) · [三帧权重](results/chin_coefficients.csv) · [七种模型对比](results/model_scores.csv)
 
@@ -53,6 +59,8 @@ Aikun Wang，Emory University　·　[English](README.md)　·　[推导与方�
 
 ## 拟议的真机实验
 
+我在软物质实验中会先减去局部平均流动，再看液滴如何偏离周围的运动。这里也可以先扣除前一个动作留下的响应，再看后一个动作是否发生变化。
+
 ![双脉冲的四组输入和模拟响应](figures/pulses.png)
 
 分别记录静止、单独 A、单独 B、先 A 后 B，按 B 的预定起点对齐。计算
@@ -63,13 +71,25 @@ $$
 
 在初始状态一致时，线性系统的响应会抵消。线性滤波接一个静态非线性映射也能产生非零的 $C(t)$。因此还要同步记录执行器实际位置，才能进一步缩小解释范围。这里没有真机实验结果。
 
-## 在 Mac 或 Spyder 复现
+## 在本地复现实验
 
-在解压后的项目根目录中打开终端。建议使用 Python 3.11 或 3.12。
+在解压后的项目根目录中打开终端，使用 Python 3.11 或 3.12。Windows 命令提示符（CMD）下可以这样新建并激活虚拟环境。
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+macOS 或 Linux 下可运行以下两行。
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+```
+
+激活后，各平台都运行以下三行。
+
+```bash
 python -m pip install -r requirements.txt
 python -m face_dynamics
 python -m unittest discover -s tests -v

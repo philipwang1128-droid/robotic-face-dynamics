@@ -1,32 +1,36 @@
 # Robotic Face Dynamics
 
-**Does a previous gesture change the response to the next command, or is the face still moving?**
+[![Open the English interactive lab](docs/assets/lab-en.svg)](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en) [![打开中文交互实验](docs/assets/lab-zh.svg)](https://philipwang1128-droid.github.io/robotic-face-dynamics/)
 
-Aikun Wang, Emory University · [中文说明](README.zh-CN.md) · [Methods](docs/methods.md) · [Proposed robot experiment](docs/protocol.md)
+[English lab · all controls](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en&view=full)　·　[中文网站 · 展开全部实验](https://philipwang1128-droid.github.io/robotic-face-dynamics/?view=full)
 
-[**Open the interactive lab**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en) · [中文版](https://philipwang1128-droid.github.io/robotic-face-dynamics/)
+Aikun Wang · Emory University　|　[中文说明文档](README.zh-CN.md) · [Methods](docs/methods.md) · [Proposed robot experiment](docs/protocol.md)
 
-In one public robot recording, the previous command predicted chin position better than the current command in all five test blocks. Adding a longer history helped on average, but the advantage nearly vanished under a different ridge penalty. That makes timing and excitation the first things I would change in a follow-up experiment.
+**If the commands stay the same, why might the chin still move?** In frames [219 and 220](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en#ch1), all five command values match. The measured chin edge differs by **0.343 pixels**. The difference could reflect ongoing motion, measurement noise, or both.
 
-![The chin edge in three recorded frames and its displacement over 20 samples](figures/recording.png)
+On 200 test frames from this recording, using the previous frame’s commands instead of the current ones reduced mean absolute error from **0.749 to 0.562 pixels**. The recording lacks independent command timestamps, so this improvement alone cannot tell us how many milliseconds the robot took to respond.
 
-*Images from [Hu et al., Dryad](https://doi.org/10.5061/dryad.j6q573nrc). The green strip tracks an image contour. Lip opening and actuator position were not measured in this analysis.*
+![Chin tracking in three recorded frames and the displacement over 20 samples](figures/recording.png)
 
-## Try five linked experiments
+*Images from [Hu et al., Dryad](https://doi.org/10.5061/dryad.j6q573nrc). The green strip marks where I measured the chin edge. The coordinate measures the position of that contour. It does not measure lip opening or actuator position.*
 
-Open `index.html` locally and select **EN**, or use the link above. The first chapter uses a public recording. The remaining chapters use simulated systems with known answers. Start with the main plots. Choose **Expand labs** or [open every in-depth experiment](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en&view=full) to inspect the controls below.
+## Five questions to try in the lab
 
-1. **Observe.** Compare frames **219 and 220**. All five commands match, while the measured chin edge differs by 0.343 pixels. Add a shift of 2 to the C7 weights and see the predictions change by 0 and 0.1564 px.
-2. **Separate timing effects.** At 2 Hz compare the original system with a pure delay. Both appear 60 ms late, yet their amplitudes differ. Load the joint fit to ten frequencies.
-3. **Reconstruct memory.** Inspect the weights implied by chapter 2. On a separate fixed benchmark, compare ordinary least squares, ridge, truncated SVD and changing the input. Carry the estimate to chapter 5.
-4. **Test interaction.** Set β to zero. The first response can still be decaying when the interaction cancels. Try a longer gap with β restored.
-5. **Compare residual models.** On new trajectories, compare physics alone with polynomial corrections and a small neural network. The optional transfer check scores the estimated and known kernels on the same 1,108 frames.
+Chapter 1 uses a **public recording**. Chapters 2–5 use **simulations** so we can check an estimate against a known answer. Choose a language above to start. Stay in the same tab as you move between chapters to keep your settings.
 
-The six original figures are collected at the end. See [how the chapters share data](docs/explorer.md).
+1. [**What can the commands predict?**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en&view=full#ch1) Compare frames 219 and 220. Change the C7 weights by setting the slider to 2. One prediction stays fixed and the other shifts by 0.1564 pixels.
+2. [**What makes motion look late?**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en&view=full#ch2) At 2 Hz, two systems both appear 60 ms late. Compare their amplitudes, then load the joint fit to ten frequencies.
+3. [**How much does each past frame matter?**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en&view=full#ch3) Watch the timing settings from chapter 2 change the weights. On a separate benchmark, compare least squares, ridge regression and truncated SVD. Try a less predictable input.
+4. [**Does one gesture change the next?**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en&view=full#ch4) Set β to zero. Subtract the response to the first pulse alone. The interaction vanishes even while the first motion is still fading.
+5. [**What can a neural network add?**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en&view=full#ch5) Compare a physical model with polynomial and neural corrections on new trajectories. Bring the estimated weights from chapter 3 into a separate test on the same 1,108 frames.
+
+[Explore all six figures](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en#figures) · [How the chapters share data](docs/explorer.md)
+
+**Offline.** Download and unzip the project, open the top-level `index.html` in a browser and select **EN**. GitHub’s file view shows the HTML source.
 
 ## What the recording supports
 
-I used the same five command channels, image target, ridge penalty (1) and forward splits for each row below. The metric is mean absolute error in pixels. Lower values indicate better predictions.
+I used five distinct command channels and a ridge penalty of 1 for each model. For each test block, I trained on earlier frames and skipped ten frames before scoring the next 40. The metric is mean absolute error in pixels. Lower values indicate better predictions.
 
 | Model input | 120–159 | 160–199 | 200–239 | 240–279 | 280–319 | All 200 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -34,13 +38,13 @@ I used the same five command channels, image target, ridge penalty (1) and forwa
 | Previous | 0.666 | 0.629 | 0.652 | 0.475 | **0.387** | 0.562 |
 | Current and two prior | **0.575** | **0.577** | **0.639** | **0.410** | 0.524 | **0.545** |
 
-The one-sample offset reduced pooled error by **25.0%**. The three-sample model improved a further 2.9% overall, yet increased error by 0.137 pixels in the last block. At a penalty of 0.1, both history models rounded to 0.557 pixels. Percentages use [unrounded values](results/pilot_mae.csv).
+The previous command outperformed the current command in all five blocks, reducing pooled error by **25.0%**. The three-sample model improved a further 2.9% overall, yet increased error by 0.137 pixels in the last block. At a penalty of 0.1, both history models rounded to 0.557 pixels. Percentages use [unrounded values](results/pilot_mae.csv).
 
 ![Mean absolute errors by test block and sensitivity to changing the weights](figures/blocks.png)
 
 **Why the weights are ambiguous.** When a command follows a linear ramp, its second difference vanishes. Adding $(2,-4,2)$ to one channel’s three coefficients left **166 of 200** predictions unchanged. The remaining 34 samples still contain information. Useful predictions can coexist with weak evidence about how the response is distributed over time.
 
-The five blocks belong to the same clip. The available files lack an independent command clock. A one-row shift cannot identify a physical delay in milliseconds. [Data provenance](data/README.md) · [Seven-model comparison](results/model_scores.csv) · [Per-frame predictions](results/predictions.csv)
+The five blocks belong to the same clip. The available files lack an independent command clock. A one-row shift cannot identify a physical delay in milliseconds. [Data provenance](data/README.md) · [Seven-model comparison](results/model_scores.csv) · [Per-frame predictions](results/predictions.csv) · [Three-frame coefficients](results/chin_coefficients.csv)
 
 ## What controlled simulations add
 
@@ -54,7 +58,7 @@ These are separate synthetic systems with known parameters. Their time constants
 
 ## The next experiment
 
-For two successive pulses, compare the response to B after A with the response to B from rest.
+In my soft-matter experiments, I subtract the local flow to see how a droplet moves relative to its neighbors. Here I would subtract the motion left over from pulse A to ask whether the response to pulse B changes. Four trials measure A followed by B, A alone, B alone and rest.
 
 $$
 C(t) = [y_{AB}(t)-y_A(t)]-[y_B(t)-y_0(t)].

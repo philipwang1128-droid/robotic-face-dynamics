@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="242" height="64" viewBox="0 0 242 64" role="img" aria-labelledby="title">
+  <title id="title">打开中文交互实验</title>
+  <rect x=".5" y=".5" width="241" height="63" rx="11" fill="#a6ebc8" stroke="#65bd98"/>
+  <g fill="none" stroke="#105548" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 35h6l5-14 7 22 5-14 4 6h5"/>
+    <path d="M208 38l13-13m-12 0h12v12"/>
+  </g>
+  <g font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, system-ui, sans-serif" font-weight="700">
+    <text x="63" y="23" font-size="11" letter-spacing="1.8" fill="#105548">简体中文</text>
+    <text x="62" y="47" font-size="18" fill="#102b2b">打开交互实验</text>
+  </g>
+</svg>

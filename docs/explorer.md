@@ -22,7 +22,9 @@ This separation prevents a user adjustment to a simulation from being mistaken f
 
 Recover each held-out command as `u = x + d` using the stored features, without using an observation as input. Within each trial, evaluate a 24-command window with either the chosen estimate or the known weights. The first 23 samples lack complete input history in the exported table. Removing them independently leaves 277 samples per trial. Both variants use these same 1,108 points.
 
-The bar chart compares all five corrections on 1,200 samples in the benchmark. In the transfer check it compares two linear estimates and their network corrections on 1,108 samples. Each chart uses one shared horizontal scale starting at zero.\n\nThe network stays frozen. Recompute its two inputs as the new linear state and the current command minus that state. Apply the stored eight-unit network and include the chosen fraction of the correction. No coefficients are optimized on the held-out data. The transfer check compares physics and the residual network only. Archived polynomial predictions are available in the 1,200-frame reference study. Avoid tuning controls against these test errors to claim a model improvement.
+The bar chart compares all five corrections on 1,200 samples in the benchmark. In the transfer check it compares two linear estimates and their network corrections on 1,108 samples. Each chart uses one shared horizontal scale starting at zero.
+
+The network stays frozen. Recompute its two inputs as the new linear state and the current command minus that state. Apply the stored eight-unit network and include the chosen fraction of the correction. No coefficients are optimized on the held-out data. The transfer check compares physics and the residual network only. Archived polynomial predictions are available in the 1,200-frame reference study. Avoid tuning controls against these test errors to claim a model improvement.
 
 ## Maintaining the site
 

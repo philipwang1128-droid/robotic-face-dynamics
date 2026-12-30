@@ -1,2 +1,2 @@
 """Reproducible system identification experiments for robotic facial motion."""
-__version__ = "1.0.0"
+__version__ = "2.0.0"
