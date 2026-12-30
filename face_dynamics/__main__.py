@@ -14,7 +14,6 @@ def run(study="all", out=ROOT / "build", archive=None):
     if study in {"pilot", "all"}:
         p = pilot.run(results, archive)
         figures.recording(p, figures_dir)
-        export.export(p, directory)
         print("Public clip   MAE (px)",
               {name: round(float(v.mean()), 5) for name, v in p["mae"].items()})
         print("C7            unchanged", int((p["delta"] == 0).sum()), "/ 200")
@@ -36,6 +35,8 @@ def run(study="all", out=ROOT / "build", archive=None):
         figures.paired(c, figures_dir)
         print("Sim pulses    peak C by gap (ms)", {gap: round(float(v.max()), 6)
                                                      for gap, v in c.items()})
+    if study in {"pilot", "all"}:
+        export.export(p, directory, full=study == "all")
     print("Results in", directory.resolve())
 
 

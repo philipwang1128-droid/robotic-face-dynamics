@@ -5,3 +5,4 @@ data/SHA256SUMS text eol=lf
 results/explorer.js linguist-generated=true
 results/*.csv linguist-generated=true
 data/128img/*.png linguist-vendored=true
+results/lab.js linguist-generated=true

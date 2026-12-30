@@ -4,19 +4,25 @@
 
 Aikun Wang, Emory University · [中文说明](README.zh-CN.md) · [Methods](docs/methods.md) · [Proposed robot experiment](docs/protocol.md)
 
+[**Open the interactive lab**](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en) · [中文版](https://philipwang1128-droid.github.io/robotic-face-dynamics/)
+
 In one public robot recording, the previous command predicted chin position better than the current command in all five test blocks. Adding a longer history helped on average, but the advantage nearly vanished under a different ridge penalty. That makes timing and excitation the first things I would change in a follow-up experiment.
 
 ![The chin edge in three recorded frames and its displacement over 20 samples](figures/recording.png)
 
 *Images from [Hu et al., Dryad](https://doi.org/10.5061/dryad.j6q573nrc). The green strip tracks an image contour. Lip opening and actuator position were not measured in this analysis.*
 
-## Explore the recording
+## Try five linked experiments
 
-Download or clone the project, then open **`index.html`** in a browser. All images and predictions are local. The page works in English and Chinese.
+Open `index.html` locally and select **EN**, or use the link above. The first chapter uses a public recording. The remaining chapters use simulated systems with known answers.
 
-1. Switch between the current command, the previous command and all three samples. Compare the error at a single frame with the error over all 200 test frames.
-2. Move from frame **219 to 220** with the weight shift set to 2. The predicted change jumps from zero to 0.1564 pixels.
-3. Set the nonlinear coefficient to zero in the paired-pulse simulation. The interaction disappears even though the first gesture is still decaying.
+1. **Observe.** Compare frames **219 and 220**. All five commands match. Add a shift of 2 to the C7 weights and see the predictions change by 0 and 0.1564 px.
+2. **Separate timing effects.** At 2 Hz compare the original system with a pure delay. Both appear 60 ms late, yet their amplitudes differ. Load the joint fit to ten frequencies.
+3. **Reconstruct memory.** Inspect the weights implied by chapter 2. On a separate fixed benchmark, compare ordinary least squares, ridge, truncated SVD and changing the input. Carry the estimate to chapter 5.
+4. **Test interaction.** Set β to zero. The first response can still be decaying when the interaction cancels. Try a longer gap with β restored.
+5. **Compare residual models.** On new trajectories, compare physics alone with polynomial corrections and a small neural network. The optional transfer check scores the estimated and known kernels on the same 1,108 frames.
+
+The six original figures are collected at the end. See [how the chapters share data](docs/explorer.md).
 
 ## What the recording supports
 

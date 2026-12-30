@@ -16,7 +16,7 @@ python -m unittest discover -s tests -v
 
 In Spyder, install the dependencies into the interpreter Spyder uses. Open [reproduce.py](../reproduce.py) and run the entire file. Figures are saved to disk. The plotting backend does not require a desktop session.
 
-Open `index.html` in the repository for the checked-in explorer. After a run, `build/explorer.html` is the regenerated, self-contained version. It embeds the 200 evaluation frames. Reading a GitHub preview of the HTML source does not execute it.
+Open `index.html` in the repository for the checked-in explorer. After a run, `build/explorer.html` is the regenerated, self-contained version. It embeds the 200 evaluation frames, all six research figures and all numerical data for [the five chapters](explorer.md). Reading a GitHub preview of the HTML source does not execute it.
 
 ## Run a single study
 

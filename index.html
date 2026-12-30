@@ -1,194 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Robotic Face Dynamics · Aikun Wang</title>
-<style>
-:root{--ink:#132f42;--muted:#486372;--sea:#006e63;--fog:#e0f3ed;--rust:#b7421d;--rule:#d4e1df;--paper:#f5f7f5}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
-main,nav,footer{width:min(1100px,92%);margin:auto}nav,.row,.controls,.top,.key{display:flex;align-items:center;gap:12px}nav,.row,.top{justify-content:space-between}
-header{background:var(--ink);color:white}nav{height:62px;font-weight:650}nav svg{width:37px;height:32px}nav .name{margin-right:auto;letter-spacing:.1px}button,input{font:inherit}
-button{border:1px solid var(--rule);color:var(--ink);background:white;border-radius:7px;padding:7px 14px;cursor:pointer;font-size:14px;font-weight:600}
-button:hover{border-color:var(--sea)}button:focus-visible,input:focus-visible{outline:3px solid #d7904e;outline-offset:3px}button[aria-pressed=true]{background:var(--sea);color:white;border-color:var(--sea)}
-nav button{color:white;background:transparent;border-color:#8dabb5;padding:5px 12px}nav button:hover{border-color:white}
-h1,h2,h3,p{margin:0}h1,h2{letter-spacing:-.032em;line-height:1.16}h1{font-size:clamp(29px,4vw,44px)}h2{font-size:clamp(23px,3vw,30px)}h3{font-size:16px}
-.intro{margin:36px 0 23px}.intro p,.sub{margin-top:9px;color:var(--muted);max-width:900px}.tag{font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:var(--sea);margin-bottom:10px;text-transform:uppercase}
-.card{padding:23px 26px 24px;background:#fff;border:1px solid var(--rule);border-radius:15px;box-shadow:0 3px 10px #19354904}
-.top{flex-wrap:wrap;padding-bottom:17px}#modes{display:flex;gap:5px;flex-wrap:wrap}.badge,.data {font:600 13px/1.5 ui-monospace,monospace;color:var(--sea)}
-.view{display:grid;grid-template-columns:minmax(160px,24%) minmax(0,1fr);gap:28px;align-items:center}
-.crop{position:relative;aspect-ratio:1;overflow:hidden;border-radius:10px;background:var(--ink)}
-.crop img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.crop i{position:absolute;height:3px;border-radius:4px;box-shadow:0 0 0 1px #173c438a;background:#78ffdf;left:34.375%;width:13.28125%;transform:translateY(-50%)}
-#frameid{position:absolute;top:10px;left:10px;background:#112f41ef;color:white;padding:3px 8px;border-radius:5px;font:600 13px/1.5 ui-monospace,monospace}
-.key{flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--muted)}.key span:before{content:"";display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:7px;background:var(--ink)}
-.key .fit:before{border-top:2px dashed var(--rust);background:transparent;height:1px}.key .mint:before{background:var(--sea)}
-.stats{display:flex;gap:24px;margin-top:4px;border-top:1px solid var(--rule);padding-top:12px}
-.stat{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
-.stat small{color:var(--muted);font-size:13px}strong{font-size:clamp(17px,2.5vw,25px);letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}.accent{color:var(--sea)}
-svg.chart{display:block;width:100%;height:174px;overflow:visible;touch-action:pan-y}#timeline{cursor:crosshair}
-input[type=range]{width:100%;margin:0;accent-color:var(--sea);cursor:pointer;min-width:30px;height:28px}.controls{margin:22px 0 6px}.controls button{font-size:18px;padding:3px 13px}
-.note{font-size:14px;color:var(--muted);line-height:1.55;margin-top:10px}section{margin-bottom:31px}
-.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px}.cols h2{font-size:23px;line-height:1.25}
-.cols .sub{font-size:15px;min-height:73px}.cols .row{font-weight:600;font-size:14px;margin-top:14px}
-.box{background:#edf6f3;color:var(--sea);font-size:14px;padding:12px 14px;border-radius:8px;margin:15px 0 0;font-variant-numeric:tabular-nums}
-.formula{font:600 15px/1.5 ui-monospace,monospace;color:var(--ink);margin:16px 0 6px}
-#diff,#effect{height:157px}.row output{white-space:nowrap}.muted{color:var(--muted)}
-footer{font-size:14px;padding:0 0 35px;color:var(--muted)}footer p{margin:6px 0}a{color:var(--sea)}a:hover{text-decoration-thickness:2px}
-@media(max-width:780px){.cols{grid-template-columns:1fr}.cols .sub{min-height:0}.view{grid-template-columns:1fr;gap:15px}.crop{width:min(220px,68%);margin:auto}.stats{gap:9px}.stat small{font-size:12px}.card{padding:18px}.intro{margin:24px 0 17px}.stat strong{font-size:19px}.controls{gap:8px;margin-top:16px}.key{font-size:12px}nav{height:53px;font-size:14px}.top{gap:10px}#modes button{font-size:13px;padding:6px 9px}.controls button{padding:4px 11px}.top h3{font-size:15px}}
-@media(max-width:430px){.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{gap:1px}.crop{width:50%}.intro p{font-size:14px}.card{padding:14px}nav{gap:7px}nav svg{width:26px}#frameid{font-size:11px;left:5px;top:5px}.formula{font-size:13px}.cols h2{font-size:21px}}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b2b">
+<title>机器人面部动力学 · Robotic Face Dynamics — Aikun Wang</title>
+<meta name="description" content="一段公开录像与四组模拟，探索机器人下巴如何响应指令。An interactive study of command history and robotic chin motion by Aikun Wang.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23102b2b'/%3E%3Cpath d='M4 23h6l5-14 7 22 5-14 4 6h5' stroke='%23a6ebc8' fill='none' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="lab/style.css">
 </head>
 <body>
-<header><nav>
-<svg viewBox="0 0 40 34" aria-hidden="true"><path fill="none" stroke="#6FE6C6" stroke-width="2.4" d="M1 26h6c5 0 4-19 9-19s5 18 10 18 6-10 13-10"/><circle cx="16" cy="7" r="3.4" fill="#fff"/></svg>
-<span class="name">Robotic Face Dynamics</span><button id="lang">中文</button>
-</nav></header>
-<main>
-<noscript>Enable JavaScript to inspect frame predictions. 请在浏览器中启用 JavaScript 查看预测。</noscript>
-<div class="intro">
-<div class="tag" data-zh="01 / 公开录像　·　Hu 等，Dryad">01 / Public recording &nbsp; · &nbsp; Hu et al., Dryad</div>
-<h1 data-zh="哪一帧指令更能预测下巴的位置？">Which command best predicts chin position?</h1>
-<p data-zh="拖动帧号或点击曲线，切换三种模型。绿色短线标记提取下巴轮廓的位置。纵坐标向下增大。">Scrub the recording or click the trace. Switch models to compare predictions. The mint line marks the measured edge. Image y increases downward.</p>
-</div>
-<section class="card">
-<div class="top"><h3 data-zh="模型输入">Command input</h3>
-<div id="modes" role="group" aria-label="Prediction models">
-<button data-mode="0" data-zh="当前帧" aria-pressed="false">Current</button>
-<button data-mode="1" data-zh="上一帧" aria-pressed="true">Previous</button>
-<button data-mode="2" data-zh="当前和前两帧" aria-pressed="false">Current + two prior</button>
-</div></div>
-<div class="view">
-<div class="crop"><img id="frame" alt="Robot face crop from Hu et al."><i id="marker"></i><span id="frameid"></span></div>
-<div>
-<div class="key"><span data-zh="测量值 (px)">Measured (px)</span><span class="fit" data-zh="预测值 (px)">Predicted (px)</span></div>
-<svg class="chart" id="timeline" role="img" aria-label="Measured and predicted vertical edge positions, frames 120 to 319"></svg>
-<div class="stats">
-<div class="stat"><small data-zh="测量值 (px)">Measured (px)</small><strong id="obs"></strong></div>
-<div class="stat"><small data-zh="预测值 (px)">Predicted (px)</small><strong id="pred"></strong></div>
-<div class="stat"><small data-zh="本帧绝对误差 (px)">Frame error (px)</small><strong id="error"></strong></div>
-<div class="stat"><small data-zh="200 帧平均绝对误差 (px)">200-frame MAE (px)</small><strong id="mae" class="accent"></strong></div>
-</div></div></div>
-<div class="controls"><button id="prev" aria-label="Previous frame">←</button><input type="range" id="scrub" min="120" max="319" value="220" aria-label="Image frame"><button id="next" aria-label="Next frame">→</button></div>
-<div class="box" id="finding" aria-live="polite"></div>
-<p class="note" data-zh="模型只用更早的帧训练。五个测试段来自同一条录像。缺少独立的指令时间戳，无法据此认定物理延迟为一帧。">Each fit uses earlier frames. All five test blocks come from one clip. Without independent command timestamps, this comparison cannot identify a physical delay.</p>
-</section>
-<div class="cols">
-<section class="card">
-<div class="tag" data-zh="02 / 公开录像　·　权重敏感性">02 / Recording &nbsp; · &nbsp; Sensitivity</div>
-<h2 data-zh="权重变了，预测一定变吗？">Can different weights agree?</h2>
-<p class="sub" data-zh="在三帧模型中，给第七通道的三个权重加上 (a, −2a, a)，固定其余系数。指令沿直线变化时，三项恰好抵消。">In the three-sample model, add (a, −2a, a) to the weights of channel 7. Keep all other coefficients fixed. The change cancels on linear ramps.</p>
-<div class="row"><label for="strength" data-zh="扰动幅度 a">Weight shift a</label><output class="data" id="aout"></output></div>
-<input type="range" min="-4" max="4" value="2" step=".1" id="strength">
-<div class="key"><span class="mint" data-zh="预测变化 (px)">Prediction change (px)</span></div>
-<svg id="diff" class="chart" role="img" aria-label="Change from perturbing the fitted weights"></svg>
-<div class="box" id="counts"></div>
-<p class="note" data-zh="试着切换上方的第 219 和 220 帧，比较斜率改变时的差别。这里没有重新训练。">Try frames 219 and 220 above to see what happens at a change of slope. The model is held fixed.</p>
-</section>
-<section class="card">
-<div class="tag" data-zh="03 / 模拟　·　拟议实验">03 / Simulation &nbsp; · &nbsp; Proposed test</div>
-<h2 data-zh="前一个动作会改变下一个吗？">Does one gesture affect the next?</h2>
-<p class="sub" data-zh="给一阶系统输入两个不重叠的脉冲。比较静止、A、B、A 后接 B 四种响应。时间常数为 60 ms，输出 y = x + βx²。">Send two separate pulses through a 60 ms linear filter. Compare rest, A, B and A followed by B. The output curve is y = x + βx².</p>
-<div class="row"><label for="gap" data-zh="两脉冲间隔">Gap between pulses</label><output id="gout" class="data"></output></div>
-<input type="range" id="gap" min="0" max="300" value="30" step="5">
-<div class="row" style="margin-top:0"><label for="beta" data-zh="非线性强度 β">Nonlinearity β</label><output class="data" id="bout"></output></div>
-<input type="range" id="beta" min="0" max="1" value="0.5" step="0.05">
-<div class="formula">C = (y<sub>AB</sub> − y<sub>A</sub>) − (y<sub>B</sub> − y<sub>0</sub>)</div>
-<svg id="effect" class="chart" role="img" aria-label="Simulated interaction after probe onset"></svg>
-<div class="box" id="peak"></div>
-<p class="note" data-zh="把 β 调到 0，线性响应会完全抵消。即使 C 非零，也不能单独证明材料迟滞。">Set β to zero to cancel the linear response. A nonzero C alone cannot establish material hysteresis.</p>
-</section>
-</div>
-</main>
-<footer><p><b>Aikun Wang</b> &nbsp; / &nbsp; <span data-zh="独立复现与模拟研究，未使用首形内部数据。">Independent reanalysis and simulations. No proprietary robot data.</span></p>
-<p><a href="https://doi.org/10.5061/dryad.j6q573nrc">Hu et al. (2026), Dryad</a> &nbsp; · &nbsp; <a href="https://doi.org/10.1126/scirobotics.adx3017">Science Robotics</a> &nbsp; · &nbsp; <a href="https://doi.org/10.1016/j.mbs.2009.11.010" data-zh="双脉冲方法">Paired-pulse method</a></p></footer>
-<script src="interaction.js"></script>
+<noscript>请启用 JavaScript 来操作实验。 Enable JavaScript to explore this study.</noscript>
+<div id="lab"></div>
 <script src="results/explorer.js"></script>
-<script>
-"use strict";
-const R=window.RECORDING, $=id=>document.getElementById(id), ink="#132f42", sea="#007568", rust="#b7421d";
-let mode=1, zh=false;
-const tx=(en,cn)=>zh?cn:en;
-const labels=[...document.querySelectorAll("[data-zh]")];
-labels.forEach(node=>node.dataset.en=node.textContent);
-const scores=R.pred.map(s=>meanError(s,R.y));
-const loss=(s,t)=>meanError(s,R.y,t,40);
-const buttons=[...document.querySelectorAll("[data-mode]")];
-function axes(id,n,lo,hi,ticks,xlabels,flip=false){
-  const el=$(id), w=el.clientWidth, h=el.clientHeight, left=42, width=w-left-17;
-  const x=i=>left+width*i/(n-1);
-  const y=v=>10+(h-37)*(flip?(v-lo)/(hi-lo):(hi-v)/(hi-lo));
-  let markup="";
-  for (const tick of ticks){
-    const v=Number(tick);
-    markup+='<path d="M'+left+' '+y(v)+'H'+(w-17)+'" stroke="#d8e3e2"/>';
-    markup+='<text x="'+(left-7)+'" y="'+(y(v)+4)+'" text-anchor="end">'+tick+'</text>';
-  }
-  for(const [i,label] of xlabels){
-    markup+='<text x="'+x(i)+'" y="'+(h-6)+'" text-anchor="middle">'+label+'</text>';
-  }
-  const path=(points,c,dash="")=>{
-    let str=points.map((v,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(v).toFixed(2)).join("");
-    markup+='<path fill="none" stroke="'+c+'" stroke-width="2" stroke-dasharray="'+dash+'" d="'+str+'"/>';
-  };
-  const cursor=(i,v,c)=>{
-    markup+='<path d="M'+x(i)+' 8V'+(h-24)+'" stroke="#85a0a8" stroke-width="1"/>';
-    markup+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4.6" fill="'+c+'" stroke="white" stroke-width="1.5"/>';
-  };
-  const bar=(i,v)=>{markup+='<path d="M'+x(i)+' '+y(0)+'V'+y(v)+'" stroke="'+sea+'" stroke-width="2"/>';};
-  return {path,cursor,bar,finish(){el.innerHTML='<g font-size="11" fill="#476272">'+markup+'</g>';}};
-}
-function sample(){
-  const frame=+$("scrub").value, i=frame-R.first;
-  const pred=R.pred[mode], measured=R.y[i];
-  $("frame").src=R.images?R.images[i]:"data/128img/"+frame+".png";
-  $("marker").style.top=((measured+0.5)*100/128)+"%";
-  $("frameid").textContent=tx("Frame "+frame,"第 "+frame+" 帧");
-  $("prev").disabled=i===0;$("next").disabled=i===R.y.length-1;
-  $("obs").textContent=measured.toFixed(2);$("pred").textContent=pred[i].toFixed(2);
-  $("error").textContent=Math.abs(measured-pred[i]).toFixed(3);$("mae").textContent=scores[mode].toFixed(3);
-  const labels=[120,160,200,240,280,319].map(v=>[v-120,v]);
-  const a=axes("timeline",200,108.5,121,[109,112,115,118,121],labels,true);
-  a.path(R.y,ink);a.path(pred,rust,"5 3");a.cursor(i,measured,ink);a.finish();
-  const gain=(100*(1-scores[1]/scores[0])).toFixed(1);
-  const last=(loss(R.pred[2],160)-loss(R.pred[1],160)).toFixed(3);
-  const blockStart=Math.floor(i/40)*40, score=loss(pred,blockStart).toFixed(3);
-  const blockName=(120+blockStart)+"–"+(159+blockStart);
-  $("finding").textContent=tx("Frames "+blockName+" · MAE "+score+" px. ","第 "+blockName+" 帧 · 平均绝对误差 "+score+" px。")+
-    (mode===2?tx("Three samples improve the pooled score but increase the final block’s error by "+last+" px over the previous command alone.",
-      "三帧模型的总体误差更低，但在最后一段比仅用上一帧的误差高 "+last+" px。"):
-      tx("The previous command lowers pooled error by "+gain+"% relative to the current command.","与当前指令相比，使用上一帧指令使总体误差降低 "+gain+"%。"));
-  const strength=+$("strength").value;
-  $("aout").textContent=strength.toFixed(1);
-  const delta=changes(R.delta,strength);
-  const b=axes("diff",200,-.4,.4,[-.4,-.2,0,.2,.4],labels);
-  delta.forEach((v,j)=>{if(v)b.bar(j,v);});
-  b.cursor(i,delta[i],sea);b.finish();
-  const count=delta.filter(v=>Math.abs(v)<1e-10).length;
-  $("counts").textContent=tx(count+" of 200 unchanged. Frame "+frame+" shifts by ",count+" / 200 帧不变。第 "+frame+" 帧变化 ")+delta[i].toFixed(4)+" px";
-}
-function pulses(){
-  const gap=+$("gap").value, beta=+$("beta").value;
-  $("gout").textContent=gap+" ms";$("bout").textContent=beta.toFixed(2);
-  const values=pulseInteraction(gap,beta);
-  const peak=Math.max(...values);
-  const top=Math.max(.04,Math.ceil(peak/.02)*.02);
-  const g=axes("effect",301,0,top,[0,(top/2).toFixed(2),top.toFixed(2)],[[0,"0"],[75,"75"],[150,"150"],[225,"225"],[300,"300"]]);
-  g.path(values,rust);g.finish();
-  $("peak").textContent=tx("Time from B (ms) · Peak C = ","B 开始后的时间 (ms) · C 峰值 = ")+peak.toFixed(5);
-}
-function render(){sample();pulses();}
-$("lang").onclick=()=>{zh=!zh;document.documentElement.lang=zh?"zh-CN":"en";$("lang").textContent=zh?"English":"中文";
- labels.forEach(node=>node.textContent=node.dataset[zh?"zh":"en"]);render();};
-buttons.forEach((btn,k)=>btn.onclick=()=>{mode=k;buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===k)));sample();});
-$("scrub").oninput=$("strength").oninput=sample;
-$("prev").onclick=()=>{$("scrub").stepDown();sample();};
-$("next").onclick=()=>{$("scrub").stepUp();sample();};
-$("timeline").onclick=ev=>{const rect=ev.currentTarget.getBoundingClientRect();
- $("scrub").value=120+Math.round(199*(ev.clientX-rect.left-42)/(rect.width-59));sample();};
-$("gap").oninput=$("beta").oninput=pulses;
-window.addEventListener("resize",render);
-render();
-</script>
+<script src="results/lab.js"></script>
+<script src="interaction.js"></script>
+<script src="lab/charts.js"></script>
+<script src="lab/opening.js"></script>
+<script src="lab/chapters.js"></script>
+<script src="lab/app.js"></script>
 </body>
 </html>
