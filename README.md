@@ -14,9 +14,9 @@ In one public robot recording, the previous command predicted chin position bett
 
 ## Try five linked experiments
 
-Open `index.html` locally and select **EN**, or use the link above. The first chapter uses a public recording. The remaining chapters use simulated systems with known answers.
+Open `index.html` locally and select **EN**, or use the link above. The first chapter uses a public recording. The remaining chapters use simulated systems with known answers. Start with the main plots. Choose **Expand labs** or [open every in-depth experiment](https://philipwang1128-droid.github.io/robotic-face-dynamics/?lang=en&view=full) to inspect the controls below.
 
-1. **Observe.** Compare frames **219 and 220**. All five commands match. Add a shift of 2 to the C7 weights and see the predictions change by 0 and 0.1564 px.
+1. **Observe.** Compare frames **219 and 220**. All five commands match, while the measured chin edge differs by 0.343 pixels. Add a shift of 2 to the C7 weights and see the predictions change by 0 and 0.1564 px.
 2. **Separate timing effects.** At 2 Hz compare the original system with a pure delay. Both appear 60 ms late, yet their amplitudes differ. Load the joint fit to ten frequencies.
 3. **Reconstruct memory.** Inspect the weights implied by chapter 2. On a separate fixed benchmark, compare ordinary least squares, ridge, truncated SVD and changing the input. Carry the estimate to chapter 5.
 4. **Test interaction.** Set β to zero. The first response can still be decaying when the interaction cancels. Try a longer gap with β restored.

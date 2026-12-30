@@ -2,14 +2,14 @@
 const repo="https://github.com/philipwang1128-droid/robotic-face-dynamics";
 let zh=new URLSearchParams(location.search).get("lang")!=="en";
 const t=(cn,en)=>zh?cn:en;
-const defaults=()=>({frame:220,mode:1,a:0,freq:2,params:S.truth.slice(),method:1,loglam:0,rank:10,
-  retain:95,gap:30,beta:.5,sync:0,model:4,strength:1,trial:0,transfer:0,ij:[0,1],pixel:false,figure:0});
+const defaults=()=>({frame:220,mode:0,a:0,freq:2,params:S.truth.slice(),method:1,loglam:0,rank:10,
+  retain:95,readTime:60,gap:30,beta:.5,sync:0,model:4,strength:1,trial:0,transfer:0,ij:[0,1],pixel:false,figure:0});
 let state=defaults();
 const headings=()=>[t("观察运动","Observe"),t("分离延迟","Timing"),t("恢复记忆核","Memory"),t("检验交互","Interaction"),t("学习残差","Residuals")];
 const external=(label,url)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label} <span aria-hidden="true">↗</span></a>`;
 const dataLink=(label,name)=>external(label,repo+"/blob/main/"+name);
 const math=x=>`<div class="math" dir="ltr">${x}</div>`;
-const details=(label,body,id="")=>`<details ${id?'id="'+id+'"':""}><summary>${label}</summary><div class="inside">${body}</div></details>`;
+const details=(label,body,id="")=>`<details ${id.startsWith("extra")?'class="extra"':""} ${id?'id="'+id+'"':""}><summary>${label}</summary><div class="inside">${body}</div></details>`;
 const hint=x=>`<p class="hint">${x}</p>`;
 const plotbox=id=>`<div class="plot" id="${id}"></div>`;
 const outputs=spec=>`<div class="stats">${spec.map(([id,label])=>`<div><span>${label}</span><strong id="${id}"></strong></div>`).join("")}</div>`;
@@ -37,10 +37,10 @@ function topPage(){
     </div>
     <div class="wrap hero">
       <div class="hero-copy">
-        <div class="over"><i></i>${t("机器人面部动力学　 /　 交互研究","ROBOTICS  /  INTERACTIVE")}</div>
+        <div class="over"><i></i>${t("机器人面部动力学　 /　 录像与模拟","ROBOTICS  /  RECORDING & SIMULATIONS")}</div>
         <h1>${t('指令没变，<br><em>下巴为什么还在动？</em>','Same command.<br><em>Why did the chin move?</em>')}</h1>
         <p>${t("公开录像里，连续两帧的五路指令数值完全相同，测得的下巴边缘位置却相差约 0.34 像素。是上个动作还没结束，还是测量本身有波动？","In two consecutive frames, all five command values stayed the same. The measured chin edge shifted by 0.34 pixels. Was the previous motion still playing out, or was this measurement noise?")}</p>
-        <div class="byline"><a class="primary" href="#ch1">${t("从录像开始","Explore the clip")} <span>↓</span></a><span>Aikun Wang<small>Emory University</small></span></div>
+        <div class="byline"><a class="primary" href="#ch1">${t("从录像开始","Start with the clip")} <span>↓</span></a><span>Aikun Wang<small>Emory University</small></span></div>
       </div>
       <figure class="cover">
        <div class="scope"><div class="gridlines"></div>
@@ -55,14 +55,14 @@ function topPage(){
     </div>
   </header>
   <nav aria-label="${t('章节导航','Chapters')}"><div class="wrap nav">
-    ${headings().map((s,k)=>`<a href="#ch${k+1}"><span>0${k+1}</span>${s}</a>`).join("")}
-    ${action("resetAll","↺　"+t('全部重置','Reset all'))}</div><div id="progress"></div>
+    ${headings().map((s,k)=>`<a href="#ch${k+1}"><span>0${k+1}</span><b>${s}</b><b class="tiny">${t(["观察","延迟","记忆","交互","残差"][k],["Motion","Lag","Memory","Pulses","Errors"][k])}</b></a>`).join("")}
+    <div class="tools">${action("toggleMore",t('展开实验','Expand'),'aria-expanded="false"')}${action("resetAll","↺　"+t('全部重置','Reset all'))}</div></div><div id="progress"></div>
   </nav>`;
 }
 function first(){
   return chapter(1,t('公开录像　 /　 观察运动','RECORDING　 /　 OBSERVATION'),
     t('只看当前指令，能预测下巴的位置吗？','Can one command predict chin position?'),
-    t('我们从每一帧图像里量出下巴的位置，再让三个模型分别用不同时间的指令来预测这个位置。先选「当前帧」，在第 219 和 220 帧之间切换。观察哪个数值变了，再试「上一帧」。','We measure the chin edge in each image, then ask three models to predict it using commands from different times. Choose Current and compare frames 219 and 220. Which value changes? Now switch to Previous.'))+
+    t('把每一帧想成一张照片。我们让模型只读发给机器人的指令，猜照片里下巴边缘的高度。先看第 219、220 帧，再切换到「上一帧」，比较两种预测。','Think of each frame as one photo. The model sees only commands sent to the robot. It predicts where the chin edge will appear. Compare frames 219 and 220, then switch to Previous.'))+
     `<div class="paper">
       <div class="between"><h3>${t('模型可以看到哪些指令？','Which commands can the model see?')}</h3>
       ${choice("mode",t('模型输入','Model inputs'),[t('当前帧','Current'),t('上一帧','Previous'),t('当前和前两帧','Current + two prior')])}</div>
@@ -74,11 +74,16 @@ function first(){
         ${outputs([["obs",t("下巴位置","Measured")],["guess",t("模型预测","Prediction")],["err",t("本帧绝对误差","Frame error")],["mae",t("200 帧平均绝对误差","200-frame MAE")]])}
         </div>
       </div>
+      <div class="pairing">
+        <div><h3>${t("放大看两帧","A closer look at two frames")}</h3><p id="pairRead"></p></div>
+        <div id="pairTable"></div>
+      </div>
       <p class="read" id="clipRead"></p>
-      ${hint(t('绿线标出固定取样区的下巴边缘。纵坐标向下增大，单位为像素（px）。将每帧的预测和测量相减，去掉正负号，再对 200 帧取平均，就得到 MAE。数值越小越好。播放仅用于浏览。','The green line marks the measured edge. Image coordinates increase downward in pixels (px). Average the absolute gap between prediction and measurement over 200 frames to get MAE. Lower is better. Playback is for inspection only.'))}
+      ${hint(t('绿线标出固定取样区的下巴边缘。纵坐标向下增大，单位为像素（px）。把每帧预测和测量相差的像素数加起来，除以 200，就得到平均绝对误差（MAE）。数值越小越好。播放仅用于浏览。','The green line marks the measured edge. Image coordinates increase downward in pixels (px). Average the absolute gap between prediction and measurement over 200 frames to get MAE. Lower is better. Playback is for inspection only.'))}
       ${details(t("查看五路指令和分段误差","Inspect the five commands and block errors"),
         `<div id="commandTable"></div><div id="folds"></div>`+hint(t('320 帧来自同一段录像。只用更早的帧训练，留空 10 帧，再预测后面 40 帧，共五段。七路指令中两路重复，保留五路。模型没有读入过去的图像位置。','One 320-frame clip. Fit on earlier frames, skip ten and test on the next 40, in five blocks. Two duplicate inputs leave five distinct channels. No model uses past image positions.'))+dataLink(t("查看逐帧结果","Frame data"),"results/predictions.csv"))}
-      <div class="subhead"><h3>${t('如果把权重改掉呢？','What if we change the weights?')}</h3>
+      <details class="extra" id="extra1"><summary><span><small>${t("深入实验","GO DEEPER")}</small>${t("调整三帧权重，观察哪些预测会变","Change three weights and find which predictions move")}</span></summary>
+      <div class="inside-text">
       <p>${t("权重决定一条指令对预测的影响。拖动滑块，模型会自动切到三帧。观察上方预测线，再看下图哪几帧真的发生了变化。","Weights say how strongly each input contributes. Dragging switches to the three-command model. Watch the prediction above and see which frames actually change below.")}</p></div>
       <div class="split minor"><div>
         ${slider("a",t("第 7 通道的权重改变量 a","Channel 7 weight shift a"),-4,4,.1)}
@@ -88,9 +93,10 @@ function first(){
       <div id="localDelta"><span id="deltaText"></span>${action("compareFrame",t("切到第 219 帧","See frame 219"))}</div>
       <p class="read" id="sensitive"></p>
       ${details(t("为什么许多预测完全不变？","Why do so many predictions stay fixed?"),
-        t("只改 第 7 通道（C7）当前、前一帧、前两帧的三个系数，分别加上 a、−2a、a。系数可以是负数，它们表示指令对像素位置的影响。其他系数不变。若指令每次变化量相同，括号里的两次变化恰好抵消。","Add a, −2a and a to the three C7 slopes, newest first. Hold everything else fixed. Equal steps in the command cancel inside the brackets.")+
+        t("只改第 7 通道（C7）当前、前一帧、前两帧的三个系数，分别加上 a、−2a、a。系数可以是负数，它们表示指令对像素位置的影响。其他系数不变。若指令每次变化量相同，括号里的两次变化恰好抵消。","Add a, −2a and a to the three C7 slopes, newest first. Hold everything else fixed. Equal steps in the command cancel inside the brackets.")+
         math("Δŷ = a (uₜ − 2uₜ₋₁ + uₜ₋₂)")+
         t("第 219 帧的指令仍在匀速变化，第 220 帧突然停住。扰动只是对已训练模型的检查。用测试帧挑 a 会让误差估计偏乐观。","At frame 219 the command is still on a straight ramp. At 220 it levels off. This is a sensitivity check on a fitted model. Tuning a on the test frames would bias the evaluation."))}
+      </details>
     </div>`+bridge(2,t("上一帧指令比当前指令的平均误差低 25%。缺少独立的指令时间戳，我们还无法把这一帧换算成机器人的物理延迟。","Using the previous command cuts mean error by 25%. Without an independent command clock, this offset cannot tell us the robot’s physical delay."),t("分清两种滞后","Separate two kinds of lag"));
 }
 function second(){
@@ -110,7 +116,8 @@ function second(){
     </div>
     <p class="read" id="timingRead"></p>
     ${hint(t("试试“只留固定延迟”，再点“回到设定值”。两种设置在 2 Hz 时看起来都晚了 60 毫秒，但摆动幅度不同。τ 是响应走完目标变化量约 63% 所需的时间（从动作开始算）。τ 越大，动作越慢。K 决定慢速时动作被放大多少。","Compare Delay only and Original system. At 2 Hz both appear 60 ms late, yet their amplitudes differ. After motion starts, a step takes time τ to reach 63% of its final change. A larger τ means slower motion. K scales slow movements."))}
-    <div class="subhead"><h3>${t("同时看十种速度，能找回参数吗？","Can ten speeds recover the parameters?")}</h3>
+    <details class="extra" id="extra2"><summary><span><small>${t("深入实验","GO DEEPER")}</small>${t("用十个频率一起拟合，检查模型遗漏了什么","Fit ten frequencies and test what the model missed")}</span></summary>
+    <div class="inside-text">
     <p>${t("圆点是带噪声的模拟观测，曲线是你的模型。两张图合起来叫频率响应图。点击联合拟合，查看程序同时匹配振幅和相位的结果。","Dots are noisy synthetic observations. The lines are your model. Together these are frequency response plots. Load the joint fit to see the parameters that best match amplitude and phase together.")}</p></div>
     <div class="twins">${plotbox("amp")}${plotbox("phi")}</div>
     <div class="between"><div class="number" id="cost"></div>${action('fit',t('载入十频联合拟合','Load joint fit'),'class="solid"')}</div>
@@ -126,5 +133,6 @@ function second(){
       t('残差就是观测减去预测。另做一次模拟，让系统多一个 30 ms 的慢过程。下面比较少算一个过程和把它补回来后的相位残差。','A residual is the observation minus its prediction. In a separate simulation we add a second, 30 ms process. Compare phase residuals when the model omits or includes it.')+
       plotbox('failure')+`<p id="failureNote"></p>`+
       hint(t('另一组 2 Hz 实验里，两个拟合的 R² 都大于 0.997。加入微弱的三次谐波后，残差在 6 Hz 的幅度仍从 0.00090 增到 0.02059。高拟合度也会漏掉规律。','In a separate 2 Hz test both R² values exceed 0.997. Adding a weak third harmonic raises the residual amplitude at 6 Hz from 0.00090 to 0.02059. A good fit can miss structure.'))+dataLink(t("查看扫频数据","Sweep data"),"results/sweep.csv"),'failureBox')}
-  </div>`+bridge(3,t("一个动作开始后，影响会逐渐减弱。把这段连续的影响按帧切开，就能算出每一帧留下的份量。","A movement leaves an influence that fades. Slice it into frame intervals to see how much each command contributes."),t("计算每一帧的权重","Weigh each frame"));
+    </details>
+  </div>`+bridge(3,t("下一章会沿用这里的设置。假设每秒发 60 条指令，刚才的响应速度意味着我们得记住几条旧指令？","The next chapter uses these settings. At 60 commands per second, how many old commands must we keep?"),t("计算每一帧的权重","Weigh each frame"));
 }

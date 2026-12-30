@@ -95,3 +95,50 @@ for(const folder of [dir,root]) {
   close(term,.5*x*d);
 }
 console.log("Five chapters passed: frame intervention, sweep, SVD, pulses, transferred kernels and Volterra terms.");
+
+// Reading path. Check the quantities that cross a chapter boundary, including
+// limiting cases where a long window contains just one contributing sample.
+for (const folder of [dir,root]) {
+  const s=jsonResult(path.join(folder,"results","lab.js"),"STUDIES");
+  const r=jsonResult(path.join(folder,"results","explorer.js"),"RECORDING");
+  assert.equal((r.y[100]-r.y[99]).toFixed(3),"0.343");
+  close(r.pred[0][100]-r.pred[0][99],0);
+  assert.equal((r.pred[1][100]-r.pred[1][99]).toFixed(3),"0.762");
+  for(const params of [s.truth,s.fit[0],[1,0,60],[1,0,50],[1,0,0],[.5,.1,0],[1.5,150,65]]){
+    for(const percent of [80,95,99]){
+      const {n,w,covered}=math.memoryWindow(params,percent);
+      assert.ok(covered>=percent/100-1e-10);
+      assert.ok(math.sum(w.slice(0,n-1))/params[0]<percent/100);
+      if(!params[1])assert.equal(w.filter(x=>x!==0).length,1);
+    }
+  }
+  assert.equal(math.memoryWindow([1,0,60],95).n,4);
+  assert.equal(math.memoryWindow(s.truth,95).n,12);
+  for(const beta of [0,.5,1]){
+    const p=math.pulses(30,beta,60);
+    for(const ms of [0,1,60,119,180,300]){
+      const v=math.readPulse(p,ms);
+      close(v.ab-v.remaining,v.after,1e-12);
+      close(v.after-v.alone,v.contrast,1e-12);
+      if(ms===60&&beta===0){assert.ok(v.remaining>.08);close(v.contrast,0);}
+    }
+  }
+  const known=s.kernel.map(row=>row[1]);
+  for(const amount of [0,.25,1]){
+    const all=math.comparison(s,amount);
+    assert.equal(all.length,5);
+    all.forEach((result,i)=>close(result,math.evaluate(s,i,amount,2).score,1e-11));
+    if(amount===1)all.forEach((result,i)=>close(result,s.scores[i][2]));
+    for(let i=0;i<5;i++){
+      const w=math.inverse(s,i,1,10);
+      const bars=math.comparison(s,amount,w);
+      assert.equal(bars.length,4);
+      bars.forEach((value,k)=>{
+        const run=math.evaluate(s,k%2===0?0:4,amount,3,k<2?known:w);
+        assert.equal(run.count,1108);
+        close(run.score,value,1e-11);
+      });
+    }
+  }
+}
+console.log("Paired frames, synchronized memory windows, pulse readouts and matched error bars passed.");

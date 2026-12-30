@@ -62,6 +62,7 @@ nav{position:sticky;top:0;z-index:10;background:#fffffff7;box-shadow:0 1px 0 #18
 .nav a{height:100%;gap:9px;position:relative;color:var(--note);font-size:.96rem;white-space:nowrap}
 .nav a span{font:500 .8rem var(--mono);color:#6a817b}
 .nav a[aria-current],.nav a[aria-current] span,.nav a:hover{color:var(--pine);text-decoration:none}
+.nav a b{font-weight:inherit}.nav a b.tiny{display:none}
 .nav a[aria-current]{font-weight:700}
 .nav a[aria-current]:after{content:"";background:var(--pine);height:3px;position:absolute;bottom:0;left:0;right:0}
 #progress{position:absolute;bottom:-1px;left:0;right:0;height:2px;background:#3e9881aa;transform-origin:left}
@@ -132,7 +133,7 @@ details+details{margin-top:12px}
 summary{cursor:pointer;color:var(--pine);font-size:.965rem;font-weight:600;list-style:none;padding-top:15px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 summary::-webkit-details-marker{display:none}
 summary:after{content:"+";font:1.25rem var(--mono)}
-details[open] summary:after{content:"−"}
+details[open]>summary:after{content:"−"}
 .inside{max-width:880px;padding-bottom:7px}
 .inside a{display:block;margin-top:12px}
 .math{font:1.08rem/1.8 var(--serif);padding:12px 18px;background:#f4f5f1;color:var(--ink);margin:12px 0;border-radius:4px;overflow-wrap:anywhere}
@@ -247,4 +248,74 @@ footer a{color:var(--mint);display:block;margin-top:8px}
 @media(max-width:430px){:lang(en) .primary{padding:11px 12px;gap:8px;font-size:.85rem;white-space:nowrap}
 :lang(en) .byline{gap:10px}:lang(en) .byline small{font-size:.72rem}.tick+.tick{bottom:-3%}
 .measure{top:59%}.caption{overflow-wrap:anywhere}.stats strong{overflow-wrap:anywhere}
+}
+
+/* One continuous reading path. In-depth experiments can be opened independently. */
+.tools{display:flex;align-items:center;gap:12px}
+#toggleMore{font-size:.82rem;padding:7px 10px;color:var(--pine);white-space:nowrap;border-color:#b8d3c8;background:#f6fbf8}
+#toggleMore:hover{background:#e3f4eb;border-color:#79ac99}
+#toggleMore[aria-expanded=true]{background:#e7f3ec}
+.extra{margin-top:20px;border-top:1px solid #cddfd6;scroll-margin-top:5px}
+.extra summary>span{display:flex;align-items:center;gap:12px;line-height:1.65}
+.extra summary small{background:#e9f3ed;border-radius:4px;padding:4px 9px;color:#046a56;font:600 .78rem/1.5 var(--mono);letter-spacing:.045em;width:max-content;flex:none}
+.extra[open]>summary{margin-bottom:19px}
+.extra>summary:hover{color:#114236}
+.pairing{display:grid;grid-template-columns:1fr 1.12fr;align-items:center;gap:4%;border-top:1px solid var(--line);padding-top:19px;margin-top:25px}
+.pairing h3{font-size:1.09rem}
+.pairing p,#readExplanation{font-size:.92rem;color:var(--mid);margin-top:7px;line-height:1.7}
+.pairing table{margin:0}
+.pairing tbody tr:last-child td,.pairing tbody tr:last-child th{border:0}
+.pairing td:last-child{color:var(--pine);font-weight:650}
+.pairing tbody tr:last-child td:last-child{color:#a84421}
+.pairing td{font-family:var(--mono)}
+.samplemath{margin-top:19px;border:1px solid var(--line);background:#fafbf8;padding:18px 23px;border-radius:10px}
+#pulseCalc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px;gap:19px}
+#pulseCalc>div+div{border-left:1px solid #d3ded7;padding-left:22px}
+#pulseCalc span,#pulseCalc small{font-size:.85rem;color:var(--note);display:block}
+#pulseCalc small{font:.82rem/1.7 var(--mono);letter-spacing:-.025em}
+#pulseCalc b{font-size:1.45rem;line-height:1.35;letter-spacing:-.025em;display:block;font-variant-numeric:tabular-nums;margin:3px 0}
+#pulseCalc>div:last-child b{color:#b74622}
+#readExplanation{font-size:.86rem;margin-top:15px}
+#backWeights{font-size:.91rem;display:inline-block;margin-top:8px}
+.scoresHeading{margin-top:29px}
+#scoreBars{margin-top:17px}
+.scoreRow{display:grid;grid-template-columns:12em 1fr 5em;gap:16px;align-items:center;padding:6px 0;font-size:.91rem;color:var(--mid)}
+.scoreRow i,.scoreRow u{display:block;height:11px;border-radius:2px}
+.scoreRow i{background:#f0f4f0}
+.scoreRow u{background:#8eaea4}
+.scoreRow b{text-align:right;font:.92rem var(--mono);letter-spacing:-.02em}
+.scoreRow.selected,.scoreRow.selected b{font-weight:700;color:var(--pine)}
+.scoreRow.selected u{background:var(--pine)}
+@media(max-width:980px){.tools{gap:5px}.tools button#toggleMore{font-size:.79rem;padding-inline:7px}
+ .nav a{font-size:.835rem}.nav{gap:7px}.measure{left:80%}
+ #pulseCalc small{font-size:.75rem}.pairing{grid-template-columns:1fr 1.25fr}}
+@media(max-width:840px){#resetAll{display:none}}
+@media(max-width:760px){
+ .nav{gap:1px}.tools{margin-left:5px}.tools #toggleMore{padding:3px 5px;font-size:.76rem;white-space:normal;max-width:4.8em;text-wrap:balance}
+ .extra summary>span{display:block}.extra summary small{display:block;font-size:.7rem;margin-bottom:6px;padding:3px 7px}
+ .extra summary{align-items:center}.extra>summary{font-size:.91rem}
+ .pairing{grid-template-columns:1fr;gap:10px;margin-top:18px}
+ .pairing p{font-size:.88rem}
+ .pairing tbody td{font-size:.81rem}.pairing thead th{font-size:.78rem}
+ .samplemath{padding:16px 13px}
+ #pulseCalc{grid-template-columns:1fr;gap:9px;margin-top:6px}
+ #pulseCalc>div{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center}
+ #pulseCalc>div+div{padding:8px 0 0;border-left:0;border-top:1px solid #d3ded7}
+ #pulseCalc b{grid-column:2;grid-row:1 / 3;font-size:1.1rem}
+ #pulseCalc small{font-size:.77rem}#pulseCalc span{font-size:.83rem}
+ .scoreRow{font-size:.83rem;gap:4px 10px;grid-template-columns:1fr auto;padding:6px 0}
+ .scoreRow b{font-size:.83rem}.scoreRow i{grid-row:2;grid-column:1 / 3}.scoreRow i,.scoreRow u{height:8px}
+ .gallery .between{gap:13px}
+}
+@media(max-width:520px){
+ .nav a b{display:none}.nav a b.tiny{display:block}
+ .tools{margin-left:2px}.tools button#toggleMore{padding:4px;max-width:4.1em;font-size:.72rem}
+ :lang(en) .tools button#toggleMore{font-size:.71rem;max-width:4.9em}
+ .nav a{font-size:.79rem;letter-spacing:0}
+ :lang(en) .nav a{font-size:clamp(.69rem,3vw,.8rem)}
+}
+@media(max-width:350px){
+ .pairing td,.pairing tbody td,.pairing thead th,.pairing th{font-size:.695rem;white-space:nowrap;padding-inline:2px}
+ #pulseCalc small{font-size:.69rem}#pulseCalc b{font-size:.95rem}
+ .nav a{font-size:.74rem}
 }

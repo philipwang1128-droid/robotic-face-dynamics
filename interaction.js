@@ -35,6 +35,15 @@ const LabMath = (() => {
     const tail=i=>tau===0?Number(i*1000/fps<=delay):Math.exp(-Math.max(0,i*1000/fps-delay)/tau);
     return range(n).map(i=>gain*(tail(i)-tail(i+1)));
   }
+  // The window includes the current hold. For a pure delay it can contain
+  // several zeros and exactly one nonzero coefficient.
+  function memoryWindow(params,percent,fps=60){
+    const [gain,tau,delay]=params;
+    const n=tau===0?Math.floor(delay*fps/1000)+1:
+      Math.ceil(fps/1000*(delay-tau*Math.log(1-percent/100)));
+    const w=weights(params,Math.max(24,n+2),fps);
+    return {w,n,covered:sum(w.slice(0,n))/gain};
+  }
   function inverse(s,method,lambda,rank){
     if(method===4 || method===3) return s.kernel.map(r=>r[method+2]);
     const factors=s.singular.map(([j,x])=>method===1?x*x/(x*x+lambda):method===2?Number(j<=rank):1);
@@ -58,6 +67,13 @@ const LabMath = (() => {
     }
     out.peak=Math.max(...out.c);
     return out;
+  }
+  function readPulse(p,t){
+    const i=p.t.indexOf(t);
+    if(i<0)throw new RangeError("Time missing from pulse simulation.");
+    const after=p.ab[i]-p.a[i];
+    const alone=p.b[i]-p.zero[i];
+    return {after,alone,contrast:p.c[i],remaining:p.a[i],ab:p.ab[i],rest:p.zero[i]};
   }
   const pulseInteraction=(gap,beta)=>pulses(gap,beta).c.slice(450);
   function network(net,x,d){
@@ -93,7 +109,21 @@ const LabMath = (() => {
     }
     return {...draw,score:Math.sqrt(total/count),baseScore:Math.sqrt(raw/count),count};
   }
+  // Each bar in a comparison uses exactly the same set of held-out samples.
+  // Reuse the archived polynomial predictions only for the original benchmark.
+  function comparison(s,scale,w=null){
+    const trial=0;
+    if(!w)return [0,1,2,3,4].map(m=>evaluate(s,m,scale,trial).score);
+    const known=s.kernel.map(row=>row[1]);
+    const result=[];
+    for(const kernel of [known,w]){
+      const row=evaluate(s,4,scale,trial,kernel);
+      result.push(row.baseScore,row.score);
+    }
+    return result;
+  }
   return {range,sum,meanError,changes,recording,response,loss,weights,inverse,relativeError,
+    memoryWindow,readPulse,comparison,
     pulses,pulseInteraction,network,evaluate};
 })();
 if(typeof module!=="undefined") module.exports=LabMath;

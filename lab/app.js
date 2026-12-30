@@ -44,11 +44,23 @@ function clip(){
     yt:[lo,112,115,118,hi],h:192,flip:true,band:[start,start+39]});
   plot("change",[series(t("权重扰动造成的偏移","Shift from changing weights"),result.offset,Pine,"bar")],
     {...axis,title:t("三帧模型的预测变化（px）","Change in three-frame prediction (px)"),ydom:[-.4,.4],yt:[-.4,-.2,0,.2,.4],read:4,h:144});
-  const vals=baseline.map(z=>fixed(z,3)).join(" / ");
-  put("clipRead",t(`当前、上一帧、三帧模型的原始平均误差依次为 ${vals} px。浅绿色区域是第 ${start}–${start+39} 帧，当前设置在这一段的平均误差为 ${fixed(result.folds[k],3)} px。`,
-    `Original MAE in button order is ${vals} px. The shaded block covers frames ${start}–${start+39}. Your current MAE in that block is ${fixed(result.folds[k],3)} px.`));
-  html("commandTable",table([t("通道","Channel"),t("上一帧","Previous")+" · "+(frame-1),t("当前帧","Now")+" · "+frame],
-    ["C1","C2","C3","C5","C7"].map((c,i)=>[c,fixed(S.u[frame-1][i],5),fixed(S.u[frame][i],5)])));
+  // Show adjacent measurements together. Never compare two different fit blocks.
+  const i=frame===219?99:j===40*k?j:j-1;
+  const left=i+R.first,right=left+1;
+  const same=S.u[left].every((v,h)=>v===S.u[right][h]);
+  const name=[t("当前帧","Current"),t("上一帧","Previous"),t("当前和前两帧","Three frames")][mode];
+  const difference=(label,row)=>[label,fixed(row[i],3),fixed(row[i+1],3),sign(row[i+1]-row[i],3)];
+  html("pairTable",table([t("位置 / px","Position / px"),t("帧 ","#")+left,t("帧 ","#")+right,t("变化","Change")],
+    [difference(t("测量","Measured"),R.y),difference(t("预测","Predicted"),result.pred)]));
+  put("pairRead",same&&mode===0?
+    t("两帧的五路指令数值相同，模型给出的预测也相同。换成「上一帧」，看看它能否区分这两个位置。","All five commands match, so the current-input model predicts the same value twice. Try Previous to see if it can tell these frames apart."):
+    t(`${same?"两帧的当前指令相同。":"两帧的当前指令有变化。"}现在用「${name}」预测。最后一列是后一帧减去前一帧，正值表示向下。`,
+      `Current inputs ${same?"match":"differ"}. The ${name} model is selected. Change is the later value minus the earlier one. Positive means down.`));
+  const vals=baseline.map(z=>fixed(z,3));
+  put("clipRead",t(`两帧不足以判断哪个模型更好。看全部 200 帧，只用当前指令的平均误差是 ${vals[0]} 像素，换用上一帧后降到 ${vals[1]}，用三帧是 ${vals[2]}。图中浅绿色的第 ${start}–${start+39} 帧，按当前设置算出的平均误差是 ${fixed(result.folds[k],3)} 像素。`,
+    `Two frames are too few to judge a model. Over 200 frames the original mean errors are ${vals[0]} px (current), ${vals[1]} (previous) and ${vals[2]} (three). With your settings the shaded block, frames ${start}–${start+39}, averages ${fixed(result.folds[k],3)} px.`));
+  html("commandTable",table([t("通道","Channel"),t("帧 ","Frame ")+left,t("帧 ","Frame ")+right],
+    ["C1","C2","C3","C5","C7"].map((c,i)=>[c,fixed(S.u[left][i],5),fixed(S.u[right][i],5)])));
   html("folds",table([t("帧号","Frames"),t("当前","Now"),t("上一帧","Prior"),t("三帧","Three"),t("所选","Selected")],
     M.range(5).map(i=>[`${120+40*i}–${159+40*i}`,...R.pred.map(p=>fixed(M.meanError(p,R.y,40*i,40),3)),fixed(result.folds[i],3)])));
   const b=S.slopes[k];
@@ -84,6 +96,7 @@ function timing(){
   }
   put("cost",t("当前联合损失 ","Joint loss ")+fixed(M.loss(S.sweep,params))+"　 /　"+t('拟合后 ','Fit ')+fixed(S.fit[0][4]));
   put("resultsFit",t("当前参数","Current parameters")+`　K = ${q(gain,5)}　 τ = ${fixed(tau)} ms　 Tᵈ = ${fixed(delay)} ms`);
+  if(v.deg>=360)$("timingRead").textContent+=t(" 这里把落后的整周期也算进去。只看重复波形无法判断少了几整圈。"," The lag includes complete cycles. Repeating waveforms alone cannot reveal the number of whole cycles.");
   if($("failureBox").open)failure();
 }
 function failure(){
@@ -97,12 +110,17 @@ function bins(){
   const [gain,tau,delay]=state.params, r=state.retain;
   setVal("retain",r,r+"%");
   put("paramsNote",`↑ 02　K ${q(gain,4)}　τ ${q(tau)} ms　Tᵈ ${q(delay)} ms`);
-  const n=tau===0?Math.floor(delay*.06)+1:Math.ceil(.06*(delay-tau*Math.log(1-r/100)));
-  const w=M.weights(state.params,Math.max(24,n+2));
-  const covered=M.sum(w.slice(0,n))/gain;
-  put("lookback",n+t(" 帧"," frames"));
-  put("tailRead",t(`含当前指令，保留 ${fixed(100*covered,1)}% 的总权重。最靠近现在的三项为 ${w.slice(0,3).map(v=>fixed(v,3)).join("、")}。`,
-    `Including the current input, these retain ${fixed(100*covered,1)}% of total weight. The newest three are ${w.slice(0,3).map(v=>fixed(v,3)).join(", ")}.`));
+  setVal("memoryTau",tau,q(tau)+" ms");
+  const {w,n,covered}=M.memoryWindow(state.params,r);
+  put("lookback",n+t(" 帧",n===1?" frame":" frames"));
+  const prefix=t(`最远看到 ${n-1} 帧前。算上当前帧，合计保留 ${fixed(100*covered,1)}% 的影响。`,
+    `Keep the current command and ${n-1} earlier ones to cover ${fixed(100*covered,1)}% of the influence. `);
+  put("tailRead",tau===0?
+    (n===1?t("没有延迟，只有当前指令起作用。","No delay. Only the current command contributes."):
+     t(`只有 ${n-1} 帧前的指令起作用。${n} 帧是要保存的窗口长度，其中只有一个非零权重。`,
+       `Only the command ${n-1} frame(s) ago contributes. A ${n}-frame window contains just one nonzero weight.`)):
+    (n===1?t(`只保留当前帧，就能算进 ${fixed(100*covered,1)}% 的影响。`,`The current command covers ${fixed(100*covered,1)}% of the influence. `):prefix)+
+     t(`最近三项的权重是 ${w.slice(0,3).map(v=>fixed(v,3)).join("、")}。`,`The newest three weights are ${w.slice(0,3).map(v=>fixed(v,3)).join(", ")}.`));
   plot("bins",[series(t("深色为保留项，0 表示当前","Dark bars retained, 0 = now"),w,Pine,"bar")],
     {title:t("每帧的权重","Weight per frame"),xlabel:t("往前数几帧","Lag (frames)"),ydom:[0,Math.max(...w)*1.1],xt:[0,5,10,15,20,w.length-1],fade:n,read:4,h:178,dp:3});
 }
@@ -134,14 +152,23 @@ function spectrum(){
 function pulse(){
   const {gap,beta,sync}=state,tau=sync?state.params[1]:60;
   const p=M.pulses(gap,beta,tau), ts=p.t;
+  const read=state.readTime, marker={mark:read,click:v=>{state.readTime=clamp(v,0,300);pulse();}};
+  setVal("readTime",read,read+" ms");
+  const z=M.readPulse(p,read);
+  const arithmetic=(title,a,b,diff)=>`<div><span>${title}</span><b>${fixed(diff,5)}</b><small>${fixed(a,5)} − ${fixed(b,5)}</small></div>`;
+  html("pulseCalc",arithmetic(t("A 之后，B 多带来的位移","B after A"),z.ab,z.remaining,z.after)
+     +arithmetic(t("从静止开始，B 带来的位移","B from rest"),z.alone+z.rest,z.rest,z.alone)
+     +arithmetic(t("两者相差多少？","Difference"),z.after,z.alone,z.contrast));
+  put("readExplanation",t(`此时，A 单独留下的位移为 ${fixed(z.remaining,5)}。${z.contrast===0?"扣除它后，B 在两种情况下的效果相同。":z.contrast<.000005?"此处的交互小到显示为零，仍可在曲线其他位置检查。":"扣除它后，B 在这两种情况下仍有差别。"}数值分别四舍五入。`,
+    `A alone leaves ${fixed(z.remaining,5)}. ${z.contrast===0?"Subtract it and B has the same effect in both trials.":z.contrast<.000005?"The contrast here rounds to zero. Check the rest of the curve.":"Even after subtracting it, B has a different effect."} Values are rounded separately.`));
   syncButtons("sync");setVal("gap",gap,gap+" ms");setVal("beta",beta,fixed(beta));
   plot("actions",[series(t("静止","Rest"),p.zero,"#899a95","thin"),
       series(t("先 A 后 B","A then B"),p.ab,Flame),
       series(t("只有 A","A only"),p.a,Pine,"dash"),series(t("只有 B","B only"),p.b,Slate,"dash")],
-    {title:t("归一化位移","Normalized displacement"),x:ts,xt:[-450,-300,-150,0,150,300],xlabel:t("相对 B 的时间（ms）","Time from B (ms)"),vline:0,band:[-gap-120,-gap],ydom:[-.04,Math.max(1,Math.max(...p.ab)*1.05)],h:184});
+    {...marker,title:t("归一化位移","Normalized displacement"),x:ts,xt:[-450,-300,-150,0,150,300],xlabel:t("相对 B 的时间（ms）","Time from B (ms)"),vline:0,band:[-gap-120,-gap],ydom:[-.04,Math.max(1,Math.max(...p.ab)*1.05)],h:184});
   const ref=M.pulses(30,.5,60);
   plot("effect",[series(t("原始对照","Reference"),ref.c.slice(450),Slate,"dash"),series(t("当前设置","Your settings"),p.c.slice(450),Flame)],
-    {title:t("交互信号 C","Interaction C"),xlabel:t("B 开始后（ms）","Time since B (ms)"),xt:[0,75,150,225,300],ydom:[0,Math.max(.04,Math.ceil(p.peak/.02)*.02)],dp:3,read:5,h:168});
+    {...marker,title:t("交互信号 C","Interaction C"),xlabel:t("B 开始后（ms）","Time since B (ms)"),xt:[0,75,150,225,300],ydom:[0,Math.max(.04,Math.ceil(p.peak/.02)*.02)],dp:3,read:5,h:168});
   put("peak",fixed(p.peak,5));
   put("pulseScale",t(`当前 τ = ${q(tau)} ms。虚线固定为 τ = 60 ms、间隔 30 ms、β = 0.5。`,`τ = ${q(tau)} ms. Dashed reference uses τ = 60 ms, gap 30 ms and β = 0.5.`));
   put("pulseRead",!beta?t("线性读数下，两次动作的影响完全相加。","With a linear readout the two responses add exactly."):
@@ -188,7 +215,7 @@ function residual(){
     t(`额外对照 · 采用第三章的${key}。逐条轨迹跳过最初 23 帧，重新计算线性输出和已训练网络的修正。只比较同一批 1,108 帧，网络没有重新训练。`,`Transfer check · ${key} from chapter 3. Skip the first 23 frames in each trial to rebuild the linear state. Compare physics and the frozen network on the same 1,108 frames. No retraining.`):
     t("固定基准 · 线性部分使用生成数据时设定的权重。把修正比例设为 0%，就能看到只用线性模型时的结果。","Reference study · The linear part uses the true simulated weights. The network learns only the gap between the observations and the linear prediction."));
   const improvement=100*(1-data.score/data.baseScore);
-  put("scoreRead",Math.abs(improvement)<1e-6?t("现在只看线性预测。试试残差神经网络，再比较三次多项式。","Only the linear prediction is active. Try a residual network, then the cubic."):
+  put("scoreRead",Math.abs(improvement)<1e-6?t("当前只用线性预测。选择残差神经网络，把修正比例调到 100%，再比较误差。","Only the linear prediction is active. Choose the residual network and increase the correction to 100% to compare errors."):
     t(`与同批帧上只用物理模型相比，当前误差${improvement>0?"降低":"增加"}了 ${fixed(Math.abs(improvement),1)}%。`,`Compared with physics alone on the same frames, RMSE is ${fixed(Math.abs(improvement),1)}% ${improvement>0?"lower":"higher"}.`));
   $("transferCompare").hidden=!transfer;
   if(transfer){
@@ -196,6 +223,22 @@ function residual(){
     put("transferCompare",t(`只换回已知权重，仍用这 1,108 帧和相同修正比例，误差为 ${fixed(matched.score,5)}。你选择的估计核对应 ${fixed(data.score,5)}。`,
       `Using the known weights on the same 1,108 frames at the same correction level gives RMSE ${fixed(matched.score,5)}. Your estimated weights give ${fixed(data.score,5)}.`));
   }
+  $("backWeights").hidden=!transfer;
+  const names=transfer ? [
+    t("已知权重 · 仅物理","Known · physics"),t("已知权重 · 加网络","Known · network"),
+    t("估计权重 · 仅物理","Estimated · physics"),t("估计权重 · 加网络","Estimated · network")
+  ]:modelLabels();
+  const active=transfer?(model===0?2:3):model;
+  const scores=M.comparison(S,strength,w);
+  const top=Math.max(...scores);
+  html("scoreBars",scores.map((v,i)=>`<div class="scoreRow ${active===i?'selected':''}">
+    <span>${names[i]}</span><i><u style="width:${100*v/top}%"></u></i><b>${fixed(v,5)}</b></div>`).join(""));
+  const pct=fixed(100*strength,0);
+  put("barNote",transfer?
+    t(`同一批 1,108 帧，网络修正比例 ${pct}%。深色表示当前选择。这里没有重新训练网络。切回「已知核」可以比较多项式。`,
+      `Same 1,108 frames. The network applies ${pct}% of its correction without retraining. The darker bar marks your selection. Switch to Known kernel to compare polynomials.`):
+    t(`全部 1,200 帧。深色表示当前选择。各修正模型都使用 ${pct}% 的修正量。${strength===1?"三次多项式和神经网络的误差很接近。":""}`,
+      `All 1,200 frames. The darker bar marks your selection. Each corrected model applies ${pct}% of its correction. ${strength===1?"The cubic and network score very similarly.":""}`));
   html("ranking",table([t("固定基准","Reference"),t("训练","Train"),t("验证","Validation"),t("测试","Test")],
     S.scores.map((s,k)=>[modelLabels()[k],...s.map(v=>fixed(v,5))])));
   if($("networkBox").open)matrix();
@@ -212,7 +255,7 @@ function changeTiming(){
 function select(key,i){
   state[key]=i;
   if(key==="mode"){stop();if(i!==2)state.a=0;clip();}
-  if(key==="method"){recovery();residual();}
+  if(key==="method"){recovery();if(state.transfer)residual();}
   if(key==="figure")showFigure();
   if(key==="sync")pulse();
   if(key==="transfer"&&i===1&&state.model!==0)state.model=4;
@@ -232,12 +275,60 @@ function position(){
   const pct=clamp((scrollY-nav.offsetHeight)/(document.documentElement.scrollHeight-innerHeight),0,1);
   $("progress").style.transform="scaleX("+pct+")";
 }
-function mount(){
+function moreSections(){return [...document.querySelectorAll("details.extra")];}
+function depthLabel(){
+  const full=moreSections().every(el=>el.open);
+  const label=full?t("收起深入实验","Collapse labs"):t("展开深入实验","Expand labs");
+  put("toggleMore",innerWidth<=520&&zh?(full?"收起实验":"展开实验"):label);
+  $("toggleMore").setAttribute("aria-label",label);
+  $("toggleMore").setAttribute("aria-expanded",String(full));
+}
+function reveal(id){
+  const target=$(id);
+  if(!target)return;
+  if(target.matches("details"))target.open=true;
+  if(id==="recovery")$("extra3").open=true;
+  if(id==="amp")$("extra2").open=true;
+  redraw();depthLabel();
+  requestAnimationFrame(()=>target.scrollIntoView({block:"start"}));
+}
+function installDepth(opened){
+  const panels=moreSections();
+  for(const pane of panels){
+    pane.open=opened.includes(pane.id);
+    pane.ontoggle=()=>{
+      depthLabel();
+      if(pane.open) ({extra1:clip,extra2:timing,extra3:recovery,extra4:pulse,extra5:residual})[pane.id]();
+      position();
+    };
+  }
+  depthLabel();
+  $("toggleMore").onclick=()=>{
+    const full=panels.every(pane=>pane.open);
+    const inView=[...document.querySelectorAll('main section, #figures, #sources')].filter(el=>el.getBoundingClientRect().top<innerHeight*.3).at(-1);
+    const above=inView?.getBoundingClientRect().top;
+    for(const pane of panels)pane.open=!full;
+    depthLabel();redraw();
+    if(inView){
+      const desired=Math.min(Math.max(0,-above+82),Math.max(0,inView.offsetHeight-120));
+      if(above>0)window.scrollBy({top:inView.getBoundingClientRect().top-above,behavior:"instant"});
+      else window.scrollBy({top:inView.getBoundingClientRect().top+desired-82,behavior:"instant"});
+    }
+    position();
+  };
+  $("backWeights").onclick=e=>{e.preventDefault();reveal("extra3");};
+  $("toExperiment").onclick=e=>{
+    e.preventDefault();stop();
+    const target=["ch1","ch1","amp","recovery","ch4","ch5"][state.figure];
+    reveal(target);
+  };
+}
+function mount(opened=[]){
   stop();charts.clear();
   document.documentElement.lang=zh?"zh-CN":"en";
   document.title=t("机器人面部动力学 · Aikun Wang","Robotic Face Dynamics · Aikun Wang");
   html("lab",layout());
-  cover();photoView();showFigure();
+  cover();photoView();showFigure();installDepth(opened);
   const click=(id,f)=>$(id).onclick=f;
   const watch=(id,f)=>$(id).oninput=e=>f(+e.target.value);
   click("lang",()=>{
@@ -247,7 +338,7 @@ function mount(){
       href.searchParams.set("lang",zh?"zh":"en");
       history.replaceState(null,"",href.href);
     }catch{} // File previews may block changing a local URL.
-    mount();$("lang").focus({preventScroll:true});
+    mount(moreSections().filter(p=>p.open).map(p=>p.id));$("lang").focus({preventScroll:true});
   });
   click("resetAll",()=>{
     stop();state=defaults();redraw();photoView();showFigure();put("resetAll","✓ "+t("已重置","Reset"));
@@ -272,13 +363,15 @@ function mount(){
   click("fit",()=>{state.params=S.fit[0].slice(0,3);changeTiming();});
   click("restore",()=>{state.params=S.truth.slice();state.freq=2;changeTiming();});
   click("pure",()=>{state.params=[1,0,60];state.freq=2;changeTiming();});
+  watch("memoryTau",v=>{state.params[1]=v;changeTiming();});
+  watch("readTime",v=>{state.readTime=v;pulse();});
   watch("retain",v=>{state.retain=v;bins();});
   for(const name of ["loglam","rank"])watch(name,v=>{state[name]=v;recovery();if(state.transfer)residual();});
   click("best",()=>{state.loglam=0;state.rank=10;recovery();if(state.transfer)residual();});
   for(const name of ["gap","beta"])watch(name,v=>{state[name]=v;pulse();});
   click("near",()=>{state.gap=30;pulse();});click("far",()=>{state.gap=180;pulse();});
   click("linear",()=>{state.beta=0;pulse();});
-  click("originalPulse",()=>{state.gap=30;state.beta=.5;state.sync=0;pulse();});
+  click("originalPulse",()=>{state.readTime=60;state.gap=30;state.beta=.5;state.sync=0;pulse();});
   watch("strength",v=>{state.strength=v;residual();});
   $("matrix").onclick=e=>{
     const box=e.currentTarget.getBoundingClientRect();
@@ -296,11 +389,13 @@ let previousWidth=innerWidth;
 window.addEventListener("resize",()=>{
   if(innerWidth!==previousWidth){
     previousWidth=innerWidth;
-    requestAnimationFrame(()=>{redraw();position();});
+    requestAnimationFrame(()=>{redraw();depthLabel();position();});
   }
 });
-mount();
-if(/^#(ch[1-5]|sources|top)$/.test(location.hash)){
+const expanded=new URLSearchParams(location.search).get("view")==="full";
+mount(expanded?["extra1","extra2","extra3","extra4","extra5"]:[]);
+if(/^#extra[1-5]$/.test(location.hash))reveal(location.hash.slice(1));
+if(/^#(ch[1-5]|sources|top|figures)$/.test(location.hash)){
   requestAnimationFrame(()=>$(location.hash.slice(1)).scrollIntoView({behavior:"instant"}));
 }
 
@@ -313,5 +408,8 @@ function showFigure(){
   $("fullFig").href=repo+"/blob/main/figures/"+key+".png";
   $("fullFig").setAttribute("aria-label",t("在 GitHub 查看原始图","See figure on GitHub"));
   $("downloadFig").href=asset;$("downloadFig").download=key+".png";
+  const step=[1,1,2,3,4,5][state.figure];
+  $("toExperiment").href="#ch"+step;
+  put("toExperiment",t(`↑ 回到第 ${step} 章动手试`,`↑ Try it in chapter ${step}`));
   put("explainFig",title+"　·　"+explanation);
 }
